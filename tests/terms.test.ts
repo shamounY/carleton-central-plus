@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { defaultTerm, fallbackTerms, isTermCode, nextTermCode, termEnded, termName } from '../src/shared/academicDates';
+import { defaultTerm, fallbackTerms, isTermCode, nextTermCode, termCodeFromWeek, termEnded, termName } from '../src/shared/academicDates';
 import { parseTermOptions } from '../src/shared/carleton/session';
 import { CentralClient } from '../src/shared/carleton/fetchSections';
 import { getCentralTerms, removeValue, setCentralTerms, CENTRAL_TERMS_KEY } from '../src/shared/storage';
@@ -30,6 +30,23 @@ describe('term codes', () => {
         expect(nextTermCode('202710')).toBe('202720');
         expect(nextTermCode('202720')).toBe('202730');
         expect(nextTermCode('202730')).toBe('202810');
+    });
+});
+
+describe('termCodeFromWeek', () => {
+    it('uses the term whose classes run in the week shown', () => {
+        expect(termCodeFromWeek('Week of Oct 19, 2026')).toBe('202630');
+        expect(termCodeFromWeek('Week of Jan 04, 2027')).toBe('202710');
+    });
+    it('keeps the term during its last week of classes (Fall 2026 ends Fri Dec 11)', () => {
+        expect(termCodeFromWeek('Week of Dec 07, 2026')).toBe('202630');
+    });
+    it('moves to the next term once classes have ended', () => {
+        expect(termCodeFromWeek('Week of Dec 14, 2026')).toBe('202710');
+        expect(termCodeFromWeek('Week of Dec 28, 2026')).toBe('202710');
+    });
+    it('returns null without a week', () => {
+        expect(termCodeFromWeek('Student Timetable')).toBeNull();
     });
 });
 

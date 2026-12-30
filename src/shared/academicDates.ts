@@ -59,12 +59,14 @@ export const termCodeFromName = (text: string): string | null => {
 /**
  * The Student Timetable only says "Week of Oct 19, 2026". Carleton term codes follow the month:
  * Jan-Apr = YYYY10 (Winter), May-Aug = YYYY20 (Summer), Sep-Dec = YYYY30 (Fall).
+ * A week that starts after the term's last day of classes belongs to the next term.
  */
 export const termCodeFromWeek = (text: string): string | null => {
     const iso = parseCarletonDate(text.match(/Week of\s+([A-Z][a-z]{2,8}\.? \d{1,2}, \d{4})/)?.[1] ?? '');
     if (!iso) return null;
     const month = parseInt(iso.slice(5, 7), 10);
-    return `${iso.slice(0, 4)}${month <= 4 ? '10' : month <= 8 ? '20' : '30'}`;
+    const code = `${iso.slice(0, 4)}${month <= 4 ? '10' : month <= 8 ? '20' : '30'}`;
+    return iso > termLastDay(code) ? nextTermCode(code) : code;
 };
 
 /** True for a Banner term code: year + 10 (Winter), 20 (Summer) or 30 (Fall), e.g. "202720". */
