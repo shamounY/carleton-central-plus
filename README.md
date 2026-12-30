@@ -24,6 +24,7 @@ Open it from the popup ("Open Schedule Planner"). It opens on the term of the wo
 - **Conflict flags** against your registered schedule
 - **Filter and sort bar** and **inline course details** on search results, with "+ Planner" buttons
 - **Building map links** for class locations
+- **Main menu shortcuts**: a bar of the pages you use most, picked from Central's own menu
 - **Term view**: a colour-coded weekly grid of your registered classes with rooms and walking warnings
 - **Calendar export**: "Export to calendar (.ics)" on the Student Timetable / Detail Schedule pages, with breaks, holidays and Monday-schedule days handled
 
