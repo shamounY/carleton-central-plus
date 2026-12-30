@@ -8,7 +8,7 @@ import {
 import { EMPTY_PLANNER, PlannerState, getPlanner, getRegisteredSchedule, getValue, setPlanner, setRegisteredSchedule, setValue } from '../shared/storage';
 import { Course, Section, courseKey, plannerKey } from '../shared/types';
 import { colorFor } from '../components/WeekGrid';
-import { addCourseTo, addRegistered, applyRegisteredTopics, busyFromRegistered, createEchoFilter, mergeFetched } from './plannerState';
+import { addCourseTo, addRegistered, applyRegisteredTopics, busyFromRegistered, createEchoFilter, describeSeatChanges, mergeFetched, seatChanges } from './plannerState';
 import { RelayResponse, loadDetailSchedule, loadSections, sendRelay } from '../shared/relay';
 import { defaultTerm, getAcademicTerm, isTermCode, termName as nameOfTerm } from '../shared/academicDates';
 import { termOptions, useCentralTerms } from './terms';
@@ -219,8 +219,14 @@ export function Planner() {
         const startTerm = term;
         setNotice(null);
         try {
-            const fetched = await fetchMany(startTerm, plannerRef.current.courses);
+            const before = plannerRef.current;
+            const fetched = await fetchMany(startTerm, before.courses);
             await applyTo(startTerm, (prev) => mergeFetched(prev, fetched));
+            const changes = describeSeatChanges(seatChanges(before, fetched));
+            // Keep a warning from fetchMany (e.g. logged out part way) and add what was learned before it.
+            setNotice((prev) => (prev
+                ? { ...prev, text: [prev.text, changes].filter(Boolean).join(' ') }
+                : { kind: 'info', text: changes || 'Sections refreshed. No seat changes.' }));
         } finally {
             setProgress(null);
         }

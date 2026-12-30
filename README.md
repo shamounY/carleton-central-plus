@@ -16,6 +16,7 @@ Open it from the popup ("Open Schedule Planner"). It opens on the term of the wo
 - Ranks schedules by professor rating, days off, few gaps and short walks between classes, within an earliest-start / latest-end window
 - Open sections only, work around your registered classes, and block out times you're busy
 - Lock a section to keep it in every schedule, or exclude it (excluded sections are listed in the sidebar with an Include button)
+- Refresh sections to see which ones opened or filled up since the last time
 - Copy CRNs, export to `.ics`, or open the worksheet with the CRNs ticked (you still click Save yourself)
 
 ### On Carleton Central

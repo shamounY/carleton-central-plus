@@ -120,6 +120,12 @@ export const NO_TOPIC = '\u0000';
 
 export const isTopicsCourse = (courseSections: Section[] | undefined): boolean => topicsOf(courseSections).length > 1;
 
+/** The sections a planner entry can use: all of them, or only its topic's for a topics course (none until one is picked). */
+export const sectionsOfEntry = (course: Course, courseSections: Section[]): Section[] => {
+    if (!isTopicsCourse(courseSections)) return courseSections;
+    return course.topic ? topicSections(courseSections, course.topic) : [];
+};
+
 /** Bundle options for one planner entry; a topics course without a chosen topic yields nothing until one is picked. */
 const optionsFor = (course: Course, courseSections: Section[] | undefined, opts: BundleOptions): BundleOptions =>
     isTopicsCourse(courseSections) ? { ...opts, topic: course.topic ?? NO_TOPIC } : opts;
