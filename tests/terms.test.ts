@@ -56,8 +56,9 @@ describe('termEnded', () => {
         expect(termEnded('202630', day('2026-12-12'))).toBe(true);
     });
     it('falls back to the end of the season', () => {
-        expect(termEnded('202720', day('2027-08-31'))).toBe(false);
-        expect(termEnded('202720', day('2027-09-01'))).toBe(true);
+        // No academic dates exist for Summer 2035.
+        expect(termEnded('203520', day('2035-08-31'))).toBe(false);
+        expect(termEnded('203520', day('2035-09-01'))).toBe(true);
     });
 });
 

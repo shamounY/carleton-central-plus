@@ -1,4 +1,5 @@
-import { dateRange, parseCarletonDate } from './time';
+import academicTerms from './academicTerms.json';
+import { parseCarletonDate } from './time';
 
 /** Per-term calendar facts used when exporting to a calendar. */
 export interface AcademicTerm {
@@ -14,32 +15,10 @@ export interface AcademicTerm {
 }
 
 /**
- * Source: Carleton University Academic Year calendar, https://calendar.carleton.ca/academicyear/
- * (retrieved October 2026).
- *  - Fall 2026: term begins Sep 9; statutory holiday Oct 12; fall break Oct 26-30;
- *    term ends Dec 11 which "follows a Monday schedule".
- *  - Winter 2027: term begins Jan 6; winter break Feb 15-19 (Feb 15 is also a statutory holiday);
- *    statutory holiday Mar 26; term ends Apr 9 which "follows a Monday schedule".
- * The calendar lists no separate reading week.
+ * Generated from Carleton's academic year page, https://calendar.carleton.ca/academicyear/, by
+ * `npm run update-dates`. Do not edit the JSON by hand: the monthly workflow would overwrite it.
  */
-export const ACADEMIC_TERMS: Record<string, AcademicTerm> = {
-    '202630': {
-        code: '202630',
-        name: 'Fall 2026',
-        start: '2026-09-09',
-        end: '2026-12-11',
-        noClass: ['2026-10-12', ...dateRange('2026-10-26', '2026-10-30')],
-        mondaySchedule: ['2026-12-11'],
-    },
-    '202710': {
-        code: '202710',
-        name: 'Winter 2027',
-        start: '2027-01-06',
-        end: '2027-04-09',
-        noClass: [...dateRange('2027-02-15', '2027-02-19'), '2027-03-26'],
-        mondaySchedule: ['2027-04-09'],
-    },
-};
+export const ACADEMIC_TERMS: Record<string, AcademicTerm> = academicTerms;
 
 /** Looks up the academic calendar for a term code, or null when we have no data for it. */
 export const getAcademicTerm = (code: string | undefined | null): AcademicTerm | null =>

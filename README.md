@@ -24,7 +24,7 @@ Open it from the popup ("Open Schedule Planner"). It opens on the term of the wo
 - **Filter and sort bar** and **inline course details** on search results, with "+ Planner" buttons
 - **Building map links** for class locations
 - **Term view**: a colour-coded weekly grid of your registered classes with rooms and walking warnings
-- **Calendar export**: "Export to calendar (.ics)" on the Student Timetable / Detail Schedule pages, with breaks, holidays and Monday-schedule days handled (Fall 2026 and Winter 2027)
+- **Calendar export**: "Export to calendar (.ics)" on the Student Timetable / Detail Schedule pages, with breaks, holidays and Monday-schedule days handled
 
 ### Popup
 - Turn each Central feature on or off (open Central pages pick up changes when reloaded)
@@ -63,6 +63,8 @@ npm run build
 6. Click "Load unpacked" and select the `dist` folder
 
 Run `npm test` for the parser, solver and ICS tests (fixtures live in `tests/fixtures`).
+
+Term dates, breaks and holidays live in `src/shared/academicTerms.json`. Run `npm run update-dates` to regenerate it from [Carleton's academic year page](https://calendar.carleton.ca/academicyear/). A monthly workflow does the same and opens a pull request when a date changes.
 
 ## Usage
 
