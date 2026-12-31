@@ -1,6 +1,6 @@
 # Privacy Policy — Carleton Central+
 
-_Last updated: December 19, 2026_
+_Last updated: December 30, 2026_
 
 Carleton Central+ is a browser extension that adds RateMyProfessors ratings, a schedule planner, calendar export and search filters to Carleton Central. This policy explains what data the extension handles and where it goes.
 
@@ -10,7 +10,7 @@ Carleton Central+ is a browser extension that adds RateMyProfessors ratings, a s
 
 The extension uses Chrome's local extension storage (`chrome.storage.local`) to save:
 
-- **Your settings**: which features are turned on and your light or dark theme choice.
+- **Your settings**: which features are turned on, your light or dark theme choice and your main menu shortcuts.
 - **Planner data**: the courses you add to the planner, the course sections it looks up, and your planner preferences (locked or excluded sections, times you're unavailable, the open-sections-only option).
 - **Course information from Carleton Central**: course sections, course details and your registered courses for a term, read from Central pages you open. This is used to show the planner, detect schedule conflicts and build calendar exports.
 - **Cached professor ratings**: ratings fetched from RateMyProfessors, saved so the same professor doesn't have to be looked up again.

@@ -2,7 +2,7 @@
  * Typed wrapper around chrome.storage.local with an in-memory fallback so the same code
  * runs in unit tests and in pages where the chrome API is unavailable.
  *
- * Keys: settings, central:terms, planner:<term>, registered:<term>, registeredAt:<term>, worksheet:<term>, details:<term>:<crn>, themePreference
+ * Keys: settings, central:terms, shortcuts, planner:<term>, registered:<term>, registeredAt:<term>, worksheet:<term>, details:<term>:<crn>, themePreference
  */
 import { Course, Section } from './types';
 
@@ -14,6 +14,7 @@ export interface Settings {
     calendarExport: boolean;
     termView: boolean;
     buildings: boolean;
+    shortcuts: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -24,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
     calendarExport: true,
     termView: true,
     buildings: true,
+    shortcuts: true,
 };
 
 export interface PlannerState {
@@ -77,6 +79,32 @@ export const getSettings = async (): Promise<Settings> => ({
 });
 
 export const setSettings = (s: Settings) => setValue('settings', s);
+
+/** A page pinned from Central's menu. */
+export interface Shortcut {
+    label: string;
+    /** Absolute URL */
+    href: string;
+}
+
+const central = (label: string, page: string): Shortcut => ({ label, href: `https://central.carleton.ca/prod/${page}` });
+
+/** Shown until the student edits their shortcuts. Labels and pages match Central's Main Menu, so its pins line up. */
+export const DEFAULT_SHORTCUTS: Shortcut[] = [
+    central('Student Timetable', 'bwskfshd.P_CrseSchd'),
+    central('Build Your Timetable/Registration', 'bwysched.p_select_term_s?wsea_code=INT'),
+    central('Add/Drop Classes', 'bwskfreg.P_AltPin'),
+    central('Display grades', 'bwskogrd.P_ViewTermGrde'),
+    central('myExam Schedule', 'pkg_exam_class_list.p_parm_form'),
+    central('myAudit', 'twbkwbis.P_GenMenu?name=bmenu.P_DarsMnu'),
+];
+
+/** Compares label and page: several menu entries (e.g. Career Services and Co-op Program) share one page. */
+export const sameShortcut = (a: Shortcut, b: Shortcut): boolean => a.href === b.href && a.label === b.label;
+
+export const getShortcuts = (): Promise<Shortcut[]> => getValue<Shortcut[]>('shortcuts', DEFAULT_SHORTCUTS);
+
+export const setShortcuts = (list: Shortcut[]): Promise<void> => setValue('shortcuts', list);
 
 export const getPlanner = async (term: string): Promise<PlannerState> => ({
     ...EMPTY_PLANNER,

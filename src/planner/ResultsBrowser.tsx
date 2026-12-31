@@ -69,7 +69,7 @@ export function ResultsBrowser({ schedule, colors, ratings, locked, excluded, on
                                 </div>
                                 <div className="sec-meta">
                                     {s.status !== 'Open' && <span className="pill">{s.status}</span>}
-                                    <Rating value={ratings[s.instructor]} />
+                                    <span className="sec-rating"><Rating value={ratings[s.instructor]} /></span>
                                     <span className="mono" title="CRN">CRN {s.crn}</span>
                                 </div>
                                 <div className="sec-actions">

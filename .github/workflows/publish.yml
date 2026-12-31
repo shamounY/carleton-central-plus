@@ -24,6 +24,19 @@ jobs:
 
       - run: npm ci
 
+      # The monthly check (update-academic-dates.yml) stops when GitHub disables it after 60 days without repository
+      # activity. Dates only reach students through a release, so compare them here too. Warns, but still publishes the
+      # reviewed dates.
+      - name: Check academic dates against Carleton's page
+        run: |
+          FILE=src/shared/academicTerms.json
+          if ! npm run update-dates; then
+            echo "::warning::Could not read Carleton's academic dates. Run 'npm run update-dates' locally to see why."
+          elif ! git diff --exit-code -- "$FILE"; then
+            echo "::warning::Academic dates are out of date. Run the 'Update academic dates' workflow (enable it in the Actions tab if GitHub turned it off), then release again."
+          fi
+          git checkout -- "$FILE"
+
       - name: Set extension version from tag
         if: github.ref_type == 'tag'
         env:

@@ -15,6 +15,15 @@
   "content_scripts": [
     {
       "matches": [
+        "https://central.carleton.ca/prod/env_util.p_central_main*",
+        "https://central.carleton.ca/prod/twbkwbis.P_GenMenu*"
+      ],
+      "js": [
+        "src/content/menu/index.ts"
+      ]
+    },
+    {
+      "matches": [
         "https://central.carleton.ca/prod/bwysched.p_course_search*"
       ],
       "js": [

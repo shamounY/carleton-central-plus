@@ -1,6 +1,6 @@
 /** Pure helpers for planner state transitions (no React, no chrome APIs). */
 import { PlannerState } from '../shared/storage';
-import { isTopicsCourse, topicsOf } from '../shared/solver';
+import { isTopicsCourse, sectionsOfEntry, topicsOf } from '../shared/solver';
 import { Course, Meeting, Section, courseKey, plannerKey } from '../shared/types';
 
 /**
@@ -14,6 +14,38 @@ export const mergeFetched = (prev: PlannerState, fetched: Record<string, Section
         if (wanted.has(key)) sections[key] = list;
     }
     return { ...prev, sections };
+};
+
+/**
+ * Sections whose seat status differs from the one saved in `prev`, with their new status. Covers only sections the
+ * planner can use (not excluded ones or other topics), and skips changes the student made by registering or dropping.
+ */
+export const seatChanges = (prev: PlannerState, fetched: Record<string, Section[]>): Section[] => {
+    const mine = (s: Section) => /^already registered$/i.test(s.status);
+    const changed = new Map<string, Section>();
+    for (const course of prev.courses) {
+        const before = new Map((prev.sections[courseKey(course)] ?? []).map((s) => [s.crn, s]));
+        for (const now of sectionsOfEntry(course, fetched[courseKey(course)] ?? [])) {
+            const old = before.get(now.crn);
+            if (!old || old.status === now.status || mine(old) || mine(now) || prev.excluded.includes(now.crn)) continue;
+            changed.set(now.crn, now);
+        }
+    }
+    return Array.from(changed.values());
+};
+
+/** Sections that moved to one seat status, named as Central names it ("Open", "Full, No Waitlist"). */
+export interface SeatGroup {
+    status: string;
+    sections: Section[];
+}
+
+/** Groups changed sections by their new status, open ones first. */
+export const groupByStatus = (changes: Section[]): SeatGroup[] => {
+    const groups = new Map<string, Section[]>();
+    for (const s of changes) groups.set(s.status, [...(groups.get(s.status) ?? []), s]);
+    const isOpen = (g: SeatGroup) => Number(/^open$/i.test(g.status));
+    return Array.from(groups, ([status, sections]) => ({ status, sections })).sort((a, b) => isOpen(b) - isOpen(a));
 };
 
 /** Appends a course unless an entry with the same plannerKey already exists. */

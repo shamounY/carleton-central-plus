@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCourseTo, addRegistered, applyRegisteredTopics, busyFromRegistered, createEchoFilter, mergeFetched } from '../src/planner/plannerState';
+import { addCourseTo, addRegistered, applyRegisteredTopics, busyFromRegistered, createEchoFilter, groupByStatus, mergeFetched, seatChanges } from '../src/planner/plannerState';
 import { DEFAULT_PREFERENCES, bestSchedules, bundlesForCourses } from '../src/shared/solver';
 import { EMPTY_PLANNER, PlannerState } from '../src/shared/storage';
 import { Section } from '../src/shared/types';
@@ -92,5 +92,40 @@ describe('createEchoFilter', () => {
         f.record('A'); f.record('B'); f.record('C');
         expect(f.isEcho('A')).toBe(false);
         expect(f.isEcho('C')).toBe(true);
+    });
+});
+
+describe('seat changes after a refresh', () => {
+    const sec = (crn: string, section: string, status: string, over: Partial<Section> = {}): Section =>
+        ({ ...mk(crn, 'COMP', '2404', 'T', 600), section, status, ...over });
+    const summary = (before: Section[], after: Section[], state: Partial<PlannerState> = {}) => {
+        const prev: PlannerState = { ...EMPTY_PLANNER, courses: [c2404], sections: { 'COMP 2404': before }, ...state };
+        return groupByStatus(seatChanges(prev, { 'COMP 2404': after })).map((g) => [g.status, ...g.sections.map((s) => s.section)]);
+    };
+
+    it('lists sections by their new status, open ones first', () => {
+        expect(summary(
+            [sec('1', 'A', 'Open'), sec('2', 'B', 'Full, No Waitlist'), sec('3', 'C', 'Waitlist Open'), sec('4', 'D', 'Open')],
+            [sec('1', 'A', 'Full, No Waitlist'), sec('2', 'B', 'Open'), sec('3', 'C', 'Open'), sec('4', 'D', 'Open')],
+        )).toEqual([['Open', 'B', 'C'], ['Full, No Waitlist', 'A']]);
+    });
+    it('says nothing when no status changed', () => {
+        expect(summary([sec('1', 'A', 'Open')], [sec('1', 'A', 'Open')])).toEqual([]);
+    });
+    it('ignores excluded sections, new sections and the student\'s own registration', () => {
+        expect(summary(
+            [sec('1', 'A', 'Full, No Waitlist'), sec('2', 'B', 'Open')],
+            [sec('1', 'A', 'Open'), sec('2', 'B', 'Already Registered'), sec('3', 'C', 'Open')],
+            { excluded: ['1'] },
+        )).toEqual([]);
+    });
+    it('ignores courses that could not be fetched', () => {
+        const prev: PlannerState = { ...EMPTY_PLANNER, courses: [c2404], sections: { 'COMP 2404': s2404 } };
+        expect(seatChanges(prev, {})).toEqual([]);
+    });
+    it('covers only the planned topic of a topics course', () => {
+        const topics = (status: string) => [sec('1', 'A', status, { title: 'Graph Analytics' }), sec('2', 'B', status, { title: 'Robotics' })];
+        expect(summary(topics('Full, No Waitlist'), topics('Open'), { courses: [{ ...c2404, topic: 'Robotics' }] }))
+            .toEqual([['Open', 'B']]);
     });
 });

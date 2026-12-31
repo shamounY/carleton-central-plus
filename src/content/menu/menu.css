@@ -1,0 +1,9 @@
+/* Pin buttons beside the menu's links, shown only while editing shortcuts */
+.ccp-pin {
+    display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; width: 22px; height: 22px; margin: 1px 2px 1px 4px; padding: 0;
+    border: 1px solid var(--ccp-field); border-radius: 6px; background: var(--ccp-paper); color: var(--ccp-mute); cursor: pointer;
+}
+.ccp-pin:hover { border-color: var(--ccp-ink); color: var(--ccp-ink); }
+.ccp-pin:focus-visible { outline: 2px solid var(--ccp-accent); outline-offset: 2px; }
+.ccp-pin[aria-pressed="true"] { background: var(--ccp-ink); border-color: var(--ccp-ink); color: var(--ccp-paper); }
+.ccp-pin[aria-pressed="true"] svg { fill: currentColor; }

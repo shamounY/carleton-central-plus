@@ -16,6 +16,7 @@ Open it from the popup ("Open Schedule Planner"). It opens on the term of the wo
 - Ranks schedules by professor rating, days off, few gaps and short walks between classes, within an earliest-start / latest-end window
 - Open sections only, work around your registered classes, and block out times you're busy
 - Lock a section to keep it in every schedule, or exclude it (excluded sections are listed in the sidebar with an Include button)
+- Refresh sections to see which ones opened or filled up since the last time
 - Copy CRNs, export to `.ics`, or open the worksheet with the CRNs ticked (you still click Save yourself)
 
 ### On Carleton Central
@@ -23,8 +24,9 @@ Open it from the popup ("Open Schedule Planner"). It opens on the term of the wo
 - **Conflict flags** against your registered schedule
 - **Filter and sort bar** and **inline course details** on search results, with "+ Planner" buttons
 - **Building map links** for class locations
+- **Main menu shortcuts**: a bar of the pages you use most, picked from Central's own menu
 - **Term view**: a colour-coded weekly grid of your registered classes with rooms and walking warnings
-- **Calendar export**: "Export to calendar (.ics)" on the Student Timetable / Detail Schedule pages, with breaks, holidays and Monday-schedule days handled (Fall 2026 and Winter 2027)
+- **Calendar export**: "Export to calendar (.ics)" on the Student Timetable / Detail Schedule pages, with breaks, holidays and Monday-schedule days handled
 
 ### Popup
 - Turn each Central feature on or off (open Central pages pick up changes when reloaded)
@@ -63,6 +65,8 @@ npm run build
 6. Click "Load unpacked" and select the `dist` folder
 
 Run `npm test` for the parser, solver and ICS tests (fixtures live in `tests/fixtures`).
+
+Term dates, breaks and holidays live in `src/shared/academicTerms.json`. Run `npm run update-dates` to regenerate it from [Carleton's academic year page](https://calendar.carleton.ca/academicyear/). A monthly workflow does the same and opens a pull request when a date changes. GitHub turns that workflow off after 60 days without repository activity (turn it back on in the Actions tab), so publishing a release also checks the dates and warns when they are out of date.
 
 ## Usage
 

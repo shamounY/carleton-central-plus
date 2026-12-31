@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { defaultTerm, fallbackTerms, isTermCode, nextTermCode, termEnded, termName } from '../src/shared/academicDates';
+import { defaultTerm, fallbackTerms, isTermCode, nextTermCode, termCodesFromWeek, termEnded, termName } from '../src/shared/academicDates';
 import { parseTermOptions } from '../src/shared/carleton/session';
 import { CentralClient } from '../src/shared/carleton/fetchSections';
 import { getCentralTerms, removeValue, setCentralTerms, CENTRAL_TERMS_KEY } from '../src/shared/storage';
@@ -33,14 +33,32 @@ describe('term codes', () => {
     });
 });
 
+describe('termCodesFromWeek', () => {
+    it('uses the term whose classes run in the week shown', () => {
+        expect(termCodesFromWeek('Week of Oct 19, 2026')).toEqual(['202630']);
+        expect(termCodesFromWeek('Week of Jan 04, 2027')).toEqual(['202710']);
+    });
+    it('keeps the term during its last week of classes (Fall 2026 ends Fri Dec 11)', () => {
+        expect(termCodesFromWeek('Week of Dec 07, 2026')).toEqual(['202630']);
+    });
+    it('tries the next term, then the ended one, once classes have ended', () => {
+        expect(termCodesFromWeek('Week of Dec 14, 2026')).toEqual(['202710', '202630']);
+        expect(termCodesFromWeek('Week of Dec 28, 2026')).toEqual(['202710', '202630']);
+    });
+    it('returns nothing without a week', () => {
+        expect(termCodesFromWeek('Student Timetable')).toEqual([]);
+    });
+});
+
 describe('termEnded', () => {
     it('uses the last day of classes when the academic calendar is known', () => {
         expect(termEnded('202630', day('2026-12-11'))).toBe(false);
         expect(termEnded('202630', day('2026-12-12'))).toBe(true);
     });
     it('falls back to the end of the season', () => {
-        expect(termEnded('202720', day('2027-08-31'))).toBe(false);
-        expect(termEnded('202720', day('2027-09-01'))).toBe(true);
+        // No academic dates exist for Summer 2035.
+        expect(termEnded('203520', day('2035-08-31'))).toBe(false);
+        expect(termEnded('203520', day('2035-09-01'))).toBe(true);
     });
 });
 

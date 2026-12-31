@@ -1,0 +1,54 @@
+name: Update academic dates
+
+on:
+  schedule:
+    - cron: '17 9 1 * *'   # monthly, on the 1st
+  workflow_dispatch:
+
+concurrency:
+  group: update-academic-dates
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write   # also needs "Allow GitHub Actions to create and approve pull requests" in the repo's Actions settings
+    env:
+      BRANCH: bot/academic-dates
+      FILE: src/shared/academicTerms.json
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Fails when Carleton's page can no longer be read in full.
+      - run: npm run update-dates
+
+      - name: Check for changes
+        id: diff
+        run: git diff --quiet -- "$FILE" || echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # Pull requests opened with GITHUB_TOKEN do not trigger other workflows, so test here.
+      - if: steps.diff.outputs.changed == 'true'
+        run: npm test && npm run build
+
+      - name: Open or update the pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          git commit -m 'Update academic dates from Carleton' -- "$FILE"
+          git push --force origin "$BRANCH"
+          if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = 0 ]; then
+            gh pr create --head "$BRANCH" --base "$GITHUB_REF_NAME" --title 'Update academic dates from Carleton' \
+              --body 'Dates changed on https://calendar.carleton.ca/academicyear/. Check the diff against the page before merging.'
+          fi

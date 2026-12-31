@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "update-dates": "vite-node scripts/update-academic-dates.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
@@ -28,6 +29,7 @@
     "jsdom": "^25.0.1",
     "typescript": "5.5",
     "vite": "5.4.6",
+    "vite-node": "^2.1.9",
     "vitest": "^2.1.9"
   }
 }

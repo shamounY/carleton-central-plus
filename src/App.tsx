@@ -12,6 +12,7 @@ const FEATURES: [keyof Settings, string][] = [
   ['calendarExport', 'Calendar export (.ics)'],
   ['termView', 'Term view'],
   ['buildings', 'Building map links'],
+  ['shortcuts', 'Main menu shortcuts'],
 ]
 
 function App() {
