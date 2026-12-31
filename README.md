@@ -66,7 +66,7 @@ npm run build
 
 Run `npm test` for the parser, solver and ICS tests (fixtures live in `tests/fixtures`).
 
-Term dates, breaks and holidays live in `src/shared/academicTerms.json`. Run `npm run update-dates` to regenerate it from [Carleton's academic year page](https://calendar.carleton.ca/academicyear/). A monthly workflow does the same and opens a pull request when a date changes.
+Term dates, breaks and holidays live in `src/shared/academicTerms.json`. Run `npm run update-dates` to regenerate it from [Carleton's academic year page](https://calendar.carleton.ca/academicyear/). A monthly workflow does the same and opens a pull request when a date changes. GitHub turns that workflow off after 60 days without repository activity (turn it back on in the Actions tab), so publishing a release also checks the dates and warns when they are out of date.
 
 ## Usage
 

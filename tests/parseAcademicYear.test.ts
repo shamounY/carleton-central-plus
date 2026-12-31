@@ -51,6 +51,16 @@ describe('parseAcademicYear', () => {
         expect(() => parseAcademicYear(edited('Fall break, no classes', 'Fall break'))).toThrow(/Fall 2026/);
         expect(() => parseAcademicYear(edited('Classes follow a Monday schedule', 'Classes follow a Friday schedule'))).toThrow(/Friday/);
     });
+    it('reads reworded Monday-schedule days and holidays', () => {
+        expect(parseAcademicYear(edited('Classes follow a Monday schedule', 'Classes will follow a Monday schedule'))).toEqual(terms);
+        expect(parseAcademicYear(edited('Statutory holiday. University closed', 'Thanksgiving Day. University closed'))).toEqual(terms);
+        expect(parseAcademicYear(edited('Statutory holiday. University closed', 'Civic holiday'))).toEqual(terms);
+    });
+    it('refuses wording it does not know instead of dropping the day', () => {
+        expect(() => parseAcademicYear(edited('Classes follow a Monday schedule', 'Monday classes are held today'))).toThrow(/Monday classes are held/);
+        expect(() => parseAcademicYear(edited('Classes follow a Monday schedule', 'Classes follow the schedule of another day'))).toThrow(/not supported/);
+        expect(() => parseAcademicYear(edited('Statutory holiday. University closed', 'Thanksgiving Day'))).toThrow(/holidays and closures/);
+    });
     it('refuses a page without term tables', () => {
         expect(() => parseAcademicYear(new DOMParser().parseFromString('<table><tr><td>x</td></tr></table>', 'text/html'))).toThrow();
     });

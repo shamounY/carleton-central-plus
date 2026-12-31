@@ -38,14 +38,15 @@ export const termCodeFromName = (text: string): string | null => {
 /**
  * The Student Timetable only says "Week of Oct 19, 2026". Carleton term codes follow the month:
  * Jan-Apr = YYYY10 (Winter), May-Aug = YYYY20 (Summer), Sep-Dec = YYYY30 (Fall).
- * A week that starts after the term's last day of classes belongs to the next term.
+ * A week that starts after the term's last day of classes belongs to the next term, or, for a student with no classes
+ * then, still to the one that just ended. Returns the terms to try in order; empty when the text names no week.
  */
-export const termCodeFromWeek = (text: string): string | null => {
+export const termCodesFromWeek = (text: string): string[] => {
     const iso = parseCarletonDate(text.match(/Week of\s+([A-Z][a-z]{2,8}\.? \d{1,2}, \d{4})/)?.[1] ?? '');
-    if (!iso) return null;
+    if (!iso) return [];
     const month = parseInt(iso.slice(5, 7), 10);
     const code = `${iso.slice(0, 4)}${month <= 4 ? '10' : month <= 8 ? '20' : '30'}`;
-    return iso > termLastDay(code) ? nextTermCode(code) : code;
+    return iso > termLastDay(code) ? [nextTermCode(code), code] : [code];
 };
 
 /** True for a Banner term code: year + 10 (Winter), 20 (Summer) or 30 (Fall), e.g. "202720". */

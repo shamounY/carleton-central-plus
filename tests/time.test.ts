@@ -53,12 +53,12 @@ describe('overlap', () => {
     });
 });
 
-describe('termCodeFromWeek', () => {
+describe('termCodesFromWeek', () => {
     it('maps the Student Timetable week to a Carleton term code', async () => {
-        const { termCodeFromWeek } = await import('../src/shared/academicDates');
-        expect(termCodeFromWeek('Week of Oct 19, 2026 (216 of 240)')).toBe('202630');
-        expect(termCodeFromWeek('Week of Jan 10, 2027')).toBe('202710');
-        expect(termCodeFromWeek('Week of Jun 1, 2026')).toBe('202620');
-        expect(termCodeFromWeek('no week here')).toBeNull();
+        const { termCodesFromWeek } = await import('../src/shared/academicDates');
+        expect(termCodesFromWeek('Week of Oct 19, 2026 (216 of 240)')).toEqual(['202630']);
+        expect(termCodesFromWeek('Week of Jan 10, 2027')).toEqual(['202710']);
+        expect(termCodesFromWeek('Week of Jun 1, 2026')).toEqual(['202620']);
+        expect(termCodesFromWeek('no week here')).toEqual([]);
     });
 });

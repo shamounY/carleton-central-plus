@@ -3,8 +3,24 @@ import { addDays, dateRange, parseCarletonDate } from '../src/shared/time';
 
 const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').replace(/[–—]/g, '-').trim();
 
-/** Parses "October 12, 2026", "October 26-30, 2026" or "March 30-April 2, 2027" into ISO dates; null for anything else. */
+/**
+ * Rows announcing a closure in each term, which does not depend on how they are worded: Labour Day, Thanksgiving and the
+ * December closure in fall; Family Day and Good Friday in winter; Victoria Day, Canada Day and the August holiday in summer.
+ */
+const CLOSURES: Record<string, number> = { '10': 2, '20': 3, '30': 3 };
+
+const WEEKDAY = /\b(mon|tues|wednes|thurs|fri|satur|sun)days?\b/i;
+
+/**
+ * Parses "October 12, 2026", "October 26-30, 2026", "March 30-April 2, 2027" or "December 24, 2026 at noon through
+ * January 1, 2027 inclusive" into ISO dates; null for anything else.
+ */
 const parseDates = (text: string): string[] | null => {
+    const through = text.match(/^([A-Z][a-z]+ \d{1,2}, \d{4})(?: at noon)? through ([A-Z][a-z]+ \d{1,2}, \d{4})(?: inclusive)?$/);
+    if (through) {
+        const [from, to] = [parseCarletonDate(through[1]), parseCarletonDate(through[2])];
+        return from && to && from <= to ? dateRange(from, to) : null;
+    }
     const m = text.match(/^([A-Z][a-z]+) (\d{1,2})(?:\s*-\s*(?:([A-Z][a-z]+) )?(\d{1,2}))?, (\d{4})$/);
     if (!m) return null;
     const [, month, day, endMonth = month, endDay = day, year] = m;
@@ -27,6 +43,7 @@ const parseTerm = (name: string, rows: [string, string][]): AcademicTerm => {
     let end = '';
     let earlySummerEnd = '';
     let fullSummerResumes = '';
+    let closures = 0;
     const noClass = new Set<string>();
     const mondaySchedule: string[] = [];
     for (const [date, activity] of rows) {
@@ -35,14 +52,19 @@ const parseTerm = (name: string, rows: [string, string][]): AcademicTerm => {
         if (/^last day of (full (fall|winter)|late summer and full summer)\b.*\bclasses/i.test(activity)) end = datesFor(activity)[0];
         if (/^last day of early summer classes/i.test(activity)) earlySummerEnd = datesFor(activity)[0];
         if (/full summer classes resume\.?$/i.test(activity)) fullSummerResumes = datesFor(activity)[0];
-        if (/^statutory holiday|\bno classes\b/i.test(activity)) datesFor(activity).forEach((d) => noClass.add(d));
-        const follows = activity.match(/classes follow an? (\w+) schedule/i);
-        if (follows) {
-            if (follows[1].toLowerCase() !== 'monday') fail(`"${activity}" is not supported, only Monday schedules are`);
+        const closed = /\bholiday\b|\buniversity (is |will be )?closed\b/i.test(activity);
+        if (closed) closures++;
+        if (closed || /\bno classes\b/i.test(activity)) datesFor(activity).forEach((d) => noClass.add(d));
+        if (/\bclasses (will )?follow an? monday schedule\b/i.test(activity)) {
             mondaySchedule.push(datesFor(activity)[0]);
+        } else if (WEEKDAY.test(activity) || /\bclasses\b.*\bfollow\b/i.test(activity)) {
+            // Only schedule changes name a weekday, so anything else that does is one we would otherwise miss.
+            fail(`"${activity}" is not supported, only "Classes follow a Monday schedule" is`);
         }
     }
     if (!start || !end || start >= end) fail(`no usable first and last day of classes (found "${start}" and "${end}")`);
+    const expected = CLOSURES[code.slice(4)];
+    if (closures < expected) fail(`found ${closures} holidays and closures, expected at least ${expected}`);
     if (code.endsWith('20')) {
         // Full summer classes pause between the early and late summer halves.
         if (!earlySummerEnd || !fullSummerResumes) fail('no mid-summer pause found');

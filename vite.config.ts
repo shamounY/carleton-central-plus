@@ -6,7 +6,8 @@ import manifest from './manifest.json';
 
 export default defineConfig({
   plugins: [
-    react(),
+    // Fast refresh needs the dev server's page, so components cannot be imported in tests with it on.
+    react({ fastRefresh: !process.env.VITEST }),
     crx({ manifest }),
   ],
   build: {
