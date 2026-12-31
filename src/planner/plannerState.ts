@@ -34,17 +34,18 @@ export const seatChanges = (prev: PlannerState, fetched: Record<string, Section[
     return Array.from(changed.values());
 };
 
-/** "Now open: COMP 2404 B. Now full, no waitlist: STAT 3507 A." using Central's status names, open sections first. */
-export const describeSeatChanges = (changes: Section[]): string => {
-    const byStatus = new Map<string, string[]>();
-    for (const s of changes) {
-        const status = s.status.toLowerCase();
-        byStatus.set(status, [...(byStatus.get(status) ?? []), `${courseKey(s)} ${s.section}`]);
-    }
-    return Array.from(byStatus)
-        .sort(([a], [b]) => Number(b === 'open') - Number(a === 'open'))
-        .map(([status, names]) => `Now ${status}: ${names.join(', ')}.`)
-        .join(' ');
+/** Sections that moved to one seat status, named as Central names it ("Open", "Full, No Waitlist"). */
+export interface SeatGroup {
+    status: string;
+    sections: Section[];
+}
+
+/** Groups changed sections by their new status, open ones first. */
+export const groupByStatus = (changes: Section[]): SeatGroup[] => {
+    const groups = new Map<string, Section[]>();
+    for (const s of changes) groups.set(s.status, [...(groups.get(s.status) ?? []), s]);
+    const isOpen = (g: SeatGroup) => Number(/^open$/i.test(g.status));
+    return Array.from(groups, ([status, sections]) => ({ status, sections })).sort((a, b) => isOpen(b) - isOpen(a));
 };
 
 /** Appends a course unless an entry with the same plannerKey already exists. */

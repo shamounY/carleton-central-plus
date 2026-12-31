@@ -8,7 +8,7 @@ import {
 import { EMPTY_PLANNER, PlannerState, getPlanner, getRegisteredSchedule, getValue, setPlanner, setRegisteredSchedule, setValue } from '../shared/storage';
 import { Course, Section, courseKey, plannerKey } from '../shared/types';
 import { colorFor } from '../components/WeekGrid';
-import { addCourseTo, addRegistered, applyRegisteredTopics, busyFromRegistered, createEchoFilter, describeSeatChanges, mergeFetched, seatChanges } from './plannerState';
+import { addCourseTo, addRegistered, applyRegisteredTopics, busyFromRegistered, createEchoFilter, groupByStatus, mergeFetched, seatChanges, SeatGroup } from './plannerState';
 import { RelayResponse, loadDetailSchedule, loadSections, sendRelay } from '../shared/relay';
 import { defaultTerm, getAcademicTerm, isTermCode, termName as nameOfTerm } from '../shared/academicDates';
 import { termOptions, useCentralTerms } from './terms';
@@ -18,7 +18,7 @@ const CENTRAL_URL = 'https://central.carleton.ca/prod/twbkwbis.P_GenMenu?name=bm
 
 type Progress = { label: string; done: number; total: number } | null;
 
-type Notice = { kind: 'warn' | 'info'; text: string; openCentral?: boolean } | null;
+type Notice = { kind: 'warn' | 'info'; text?: string; seats?: SeatGroup[]; openCentral?: boolean } | null;
 
 /** Resolves the dark-mode preference shared with the popup (themePreference). */
 const useDark = () => {
@@ -151,7 +151,7 @@ export function Planner() {
         setNotice({
             kind: 'warn',
             text: res.code === 'no-central-tab' || res.code === 'not-logged-in'
-                ? 'Open Carleton Central in a tab and log in, then try again. This extension never logs in for you.'
+                ? 'Log in to Carleton Central in another tab, then try again.'
                 : res.error,
             openCentral: res.code === 'no-central-tab' || res.code === 'not-logged-in',
         });
@@ -222,11 +222,11 @@ export function Planner() {
             const before = plannerRef.current;
             const fetched = await fetchMany(startTerm, before.courses);
             await applyTo(startTerm, (prev) => mergeFetched(prev, fetched));
-            const changes = describeSeatChanges(seatChanges(before, fetched));
+            const seats = groupByStatus(seatChanges(before, fetched));
             // Keep a warning from fetchMany (e.g. logged out part way) and add what was learned before it.
             setNotice((prev) => (prev
-                ? { ...prev, text: [prev.text, changes].filter(Boolean).join(' ') }
-                : { kind: 'info', text: changes || 'Sections refreshed. No seat changes.' }));
+                ? { ...prev, seats }
+                : { kind: 'info', text: seats.length ? undefined : 'No seat changes since the last refresh.', seats }));
         } finally {
             setProgress(null);
         }
@@ -247,9 +247,6 @@ export function Planner() {
             if (termRef.current === startTerm) setMine(registered);
             // Add each registered course to the list (with all its sections) and lock the sections already held,
             // so schedules are built around the current registration.
-            const before = termRef.current === startTerm ? plannerRef.current : await getPlanner(startTerm);
-            const withReg = addRegistered(before, registered);
-            const added = withReg.courses.filter((c) => !before.courses.some((o) => courseKey(o) === courseKey(c))).map(courseKey);
             await applyTo(startTerm, (prev) => addRegistered(prev, registered));
             const latest = termRef.current === startTerm ? plannerRef.current : await getPlanner(startTerm);
             const fetched = await fetchMany(startTerm, latest.courses.filter((c) => !latest.sections[courseKey(c)]));
@@ -257,7 +254,7 @@ export function Planner() {
             setNotice({
                 kind: 'info',
                 text: registered.length
-                    ? `Imported ${registered.length} registered section(s)${added.length ? `; added ${Array.from(new Set(added)).join(', ')}` : ''}. Their sections are locked; unlock one to look for alternatives.`
+                    ? `Imported and locked ${registered.length} registered ${registered.length === 1 ? 'section' : 'sections'}. Unlock one to look for alternatives.`
                     : 'No registered classes found for this term.',
             });
         } finally {
@@ -352,24 +349,30 @@ export function Planner() {
     const current = results[index];
     const crnsOf = (s: Schedule) => s.flatMap((b) => b.sections.map((x) => x.crn));
 
+    const [copied, setCopied] = useState(false);
+    useEffect(() => {
+        if (!copied) return;
+        const timer = setTimeout(() => setCopied(false), 2000);
+        return () => clearTimeout(timer);
+    }, [copied]);
     const copyCrns = async () => {
         if (!current) return;
         await navigator.clipboard.writeText(crnsOf(current.schedule).join(', '));
-        setNotice({ kind: 'info', text: 'CRNs copied.' });
+        setCopied(true);
     };
     const exportIcs = () => {
         if (!current) return;
         const academic = getAcademicTerm(term);
         const res = sectionsToIcs(current.schedule.flatMap((b) => b.sections), { term, academic, calendarName: `Plan ${academic?.name ?? term}` });
         downloadText(`carleton-plan-${term}.ics`, res.ics);
-        setNotice({ kind: 'info', text: `Exported ${res.eventCount} event(s).${res.noAcademicDates ? ' No academic calendar for this term, so breaks were not excluded.' : ''}` });
+        setNotice({ kind: 'info', text: `Exported ${res.eventCount} ${res.eventCount === 1 ? 'event' : 'events'}.${res.noAcademicDates ? ' This term has no academic dates yet, so classes also appear during breaks.' : ''}` });
     };
     const sendToWorksheet = async () => {
         if (!current) return;
         const crns = crnsOf(current.schedule);
         if (!window.confirm(`Open the Carleton Central worksheet with these ${crns.length} CRNs ticked?\n\n${crns.join(', ')}\n\nNothing is registered. You still choose Save As on the worksheet yourself.`)) return;
         const res = await sendRelay({ op: 'addToWorksheet', term, crns });
-        if (res.ok) setNotice({ kind: 'info', text: 'Worksheet opened in your Carleton Central tab. Review it and use Save As there; nothing was registered.' });
+        if (res.ok) setNotice({ kind: 'info', text: 'The worksheet is open in your Carleton Central tab. Review it and use Save As there. Nothing was registered.' });
         else showError(res);
     };
 
@@ -428,9 +431,26 @@ export function Planner() {
                 <div className="stage-inner">
                     {notice && (
                         <div className={`notice ${notice.kind}`} role="status">
-                            <p>{notice.text}</p>
+                            <div className="notice-body">
+                                {notice.text && <p>{notice.text}</p>}
+                                {!!notice.seats?.length && (
+                                    <dl className="seats">
+                                        {notice.seats.map((g) => (
+                                            <div key={g.status}>
+                                                <dt>Now {g.status.toLowerCase()}</dt>
+                                                {g.sections.map((s) => (
+                                                    <dd key={s.crn}>
+                                                        <span className="swatch" style={{ ['--c' as string]: colors[courseKey(s)] }} />
+                                                        {courseKey(s)} {s.section}
+                                                    </dd>
+                                                ))}
+                                            </div>
+                                        ))}
+                                    </dl>
+                                )}
+                            </div>
                             <div className="notice-actions">
-                                {notice.openCentral && <button className="primary" onClick={() => chrome.tabs.create({ url: CENTRAL_URL })}>Open Carleton Central</button>}
+                                {notice.openCentral && <button onClick={() => chrome.tabs.create({ url: CENTRAL_URL })}>Open Carleton Central</button>}
                                 <button className="quiet icon" onClick={() => setNotice(null)} aria-label="Dismiss">
                                     <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
                                 </button>
@@ -486,7 +506,7 @@ export function Planner() {
                                     </div>
                                 </div>
                                 <div className="actions">
-                                    <button onClick={copyCrns}>Copy CRNs</button>
+                                    <button className="copy" onClick={copyCrns}><span aria-live="polite">{copied ? 'Copied' : 'Copy CRNs'}</span></button>
                                     <button onClick={exportIcs}>Export to calendar</button>
                                     <button className="primary" onClick={sendToWorksheet}>Send to worksheet</button>
                                 </div>

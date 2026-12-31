@@ -27,7 +27,8 @@ const refresh = async (answers: Record<string, RelayResponse<Section[]>>) => {
     await act(async () => button.click());
     await vi.waitFor(() => expect(host.querySelector('.progress')).toBeNull());
     const notice = host.querySelector('.notice')!;
-    return { text: notice.querySelector('p')!.textContent, warns: notice.classList.contains('warn'), openCentral: notice.textContent!.includes('Open Carleton Central') };
+    const seats = Array.from(notice.querySelectorAll('.seats > div'), (g) => Array.from(g.children, (c) => c.textContent));
+    return { text: notice.querySelector('p')?.textContent, seats, warns: notice.classList.contains('warn'), openCentral: notice.textContent!.includes('Open Carleton Central') };
 };
 
 beforeEach(async () => {
@@ -48,7 +49,8 @@ afterEach(async () => {
 describe('Refresh sections', () => {
     it('keeps the logged-out warning and adds the seat changes found before it', async () => {
         const notice = await refresh({ 1405: ok('1405', 'Open'), 2404: { ok: false, error: 'x', code: 'not-logged-in' } });
-        expect(notice.text).toBe('Open Carleton Central in a tab and log in, then try again. This extension never logs in for you. Now open: COMP 1405 A.');
+        expect(notice.text).toBe('Log in to Carleton Central in another tab, then try again.');
+        expect(notice.seats).toEqual([['Now open', 'COMP 1405 A']]);
         expect(notice).toMatchObject({ warns: true, openCentral: true });
         // Stops at the logout, saving what it had already fetched.
         expect(loadSections).toHaveBeenCalledTimes(2);
@@ -58,11 +60,11 @@ describe('Refresh sections', () => {
     });
     it('carries on after one course fails and reports changes on both sides of it', async () => {
         const notice = await refresh({ 1405: ok('1405', 'Open'), 2404: { ok: false, error: 'Timed out.', code: 'failed' }, 3000: ok('3000', 'Open') });
-        expect(notice).toEqual({ text: 'Timed out. Now open: COMP 1405 A, COMP 3000 A.', warns: true, openCentral: false });
+        expect(notice).toEqual({ text: 'Timed out.', seats: [['Now open', 'COMP 1405 A', 'COMP 3000 A']], warns: true, openCentral: false });
     });
     it('shows only the warning when nothing changed before the failure', async () => {
         const full = 'Full, No Waitlist';
         const notice = await refresh({ 1405: ok('1405', full), 2404: { ok: false, error: 'Timed out.', code: 'failed' }, 3000: ok('3000', full) });
-        expect(notice).toMatchObject({ text: 'Timed out.', warns: true });
+        expect(notice).toMatchObject({ text: 'Timed out.', seats: [], warns: true });
     });
 });
