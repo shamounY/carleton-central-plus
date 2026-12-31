@@ -275,7 +275,10 @@ input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; m
 .sec-sub { color: var(--mute); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sec-meta { display: flex; align-items: center; gap: 14px; color: var(--mute); }
 .pill { padding: 1px 8px; border-radius: 5px; font: 600 11.5px var(--body); background: color-mix(in srgb, var(--wait) 13%, transparent); color: var(--wait); }
+/* Each row is its own grid, so these widths stay fixed to line the columns up between rows, rated or not. */
+.sec-rating { display: flex; flex: none; width: 49px; }
 .sec-actions { display: flex; gap: 4px; }
+.sec-actions button:first-child { min-width: 67px; }
 .sec-actions button { min-height: 30px; padding: 0 10px; font-size: 13px; }
 .sec-actions button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 
@@ -304,6 +307,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; m
     .notice.warn .icon { top: 10px; right: 10px; }
     .sec { grid-template-columns: 10px minmax(0, 1fr); row-gap: 8px; }
     .sec-meta, .sec-actions { grid-column: 2; }
+    .sec-rating:empty { display: none; }
 }
 @media (max-width: 520px) {
     .bar .import-label { display: none; }
