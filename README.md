@@ -38,7 +38,7 @@ Professor names are matched to RateMyProfessors with fuzzy matching, and ratings
 
 ### For Users
 
-Download from the Chrome Web Store: https://chromewebstore.google.com/detail/carleton-rmp/pbefhmhjgccbpifkphfhlbheeeifkplh
+Download from the Chrome Web Store: https://chromewebstore.google.com/detail/carleton-central+/pbefhmhjgccbpifkphfhlbheeeifkplh
 
 ### For Developers
 
